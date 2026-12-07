@@ -1,0 +1,71 @@
+{
+  "network": "test",
+  "netuid": 679,
+  "validator_hotkey": "5Gb19Dw3nbapAjZ1c7iUnvpGpK6BZzXCiDivjXV8qdBVdXWD",
+  "validator_uid": 0,
+  "extrinsic_id": "8603040-7",
+  "transaction_hash": "0x47097aa61413b7889cf4074a0740a48a3bc49dcbda422b98d1e9ba33ce07a6e9",
+  "block_hash": "0x5bda894ecc888451508c4a18a8566f0799176e0ab5e9915b177cc107cdee5cf1",
+  "inclusion_block": 8603040,
+  "reveal_round": 34592987,
+  "reveals_at_utc": "2026-12-06T18:38:45Z",
+  "expected_raw_weights": {
+    "1": 65535,
+    "2": 61812
+  },
+  "expected_weights": {
+    "1": 0.5146175410492592,
+    "2": 0.4853824589507409
+  },
+  "status": "matched",
+  "readback_block": 8607103,
+  "readback_block_hash": "0xc78c6bed120c0610a72901574c45864c2e9947267a4779c4fd2edcf02cbd1d3c",
+  "observed_raw_weights": {
+    "1": 65535,
+    "2": 61812
+  },
+  "observed_weights": {
+    "1": 0.5146175410492592,
+    "2": 0.4853824589507409
+  },
+  "evaluation": {
+    "transport": "bittensor-signed-in-process",
+    "held_out_cases": 50,
+    "authenticated_responses": 100,
+    "miner_accuracy": {
+      "1": 1,
+      "2": 0.96
+    }
+  },
+  "deployment": {
+    "registration": {
+      "extrinsic_id": "8602929-6",
+      "transaction_hash": "0x79a0cf0f93bb22ac7ed7b85ea2b1d5e72408dfb7ff2503dd3e0db244c1fe2e8f",
+      "block_hash": "0x7b408c759970949adf4611129e91af4ed3c0f9469ddad3a3083c517c413481bf"
+    },
+    "activation": {
+      "block": 8602965,
+      "transaction_hash": "0x163d422502caf2f91a983e3d4fa454a82623787565c800d1dec7ba5032e73dc6"
+    },
+    "identity": {
+      "name": "NetPulse",
+      "transaction_hash": "0xf0b05426842496f6504bde13784e25416c5b77b5cf5b9f64526e8e661aacd632"
+    },
+    "miners": [
+      {
+        "kind": "rules",
+        "uid": 1,
+        "hotkey": "5FtC1YMdztV77PiSiWzBU7JSVZC8iBgzFmRUYSP7YgzJ4k3c",
+        "registration_block": 8602975,
+        "transaction_hash": "0xffa11d87f3367431a721c08ad3a1198a8e2e6311271ded73fc78e7c5552ad0d3"
+      },
+      {
+        "kind": "model",
+        "uid": 2,
+        "hotkey": "5Fgumv3CnLFhRas4mB7Xgket8LNCoawKDgk1qqvNuJ3zNyPD",
+        "registration_block": 8602979,
+        "transaction_hash": "0xd50336eeb069db038aadd8bc059e70008df3c2c1cc476679cb449f1e54ecc109"
+      }
+    ]
+  }
+}

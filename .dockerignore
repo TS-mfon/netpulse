@@ -1,0 +1,8 @@
+**/.git
+**/.ruff_cache
+**/.venv
+**/__pycache__
+**/.coverage
+**/.env*
+**/wallets
+**/private

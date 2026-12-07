@@ -1,0 +1,16 @@
+[Unit]
+Description=NetPulse %i miner
+
+[Service]
+Type=exec
+WorkingDirectory=%h/netpulse
+Environment=PATH=%h/netpulse/.venv/bin:/usr/bin:/bin
+EnvironmentFile=%h/.config/netpulse/miner-%i.env
+ExecStart=/usr/bin/env netpulse miner --kind %i --wallet ${NETPULSE_WALLET} --hotkey miner --validator-hotkey ${NETPULSE_VALIDATOR_SS58} --host ${NETPULSE_BIND} --port ${NETPULSE_PORT}
+Restart=on-failure
+RestartSec=5s
+UMask=0077
+NoNewPrivileges=true
+
+[Install]
+WantedBy=default.target
