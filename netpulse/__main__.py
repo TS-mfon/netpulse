@@ -159,6 +159,11 @@ def _validator(args):
         "netuid": args.netuid,
         "network": args.network,
     }
+    if args.require_complete_batch and any(
+        miner["responses"] != report["cases"] for miner in report["miners"]
+    ):
+        _summary(report | {"chain_status": "incomplete_batch"}, args.report)
+        return 1
     if not args.submit_weights:
         _summary(report, args.report)
         return 0
@@ -220,6 +225,11 @@ def _parser():
     validator.add_argument("--seed-file", type=Path, required=True)
     validator.add_argument("--timeout", type=float, default=2.0)
     validator.add_argument("--submit-weights", action="store_true")
+    validator.add_argument(
+        "--require-complete-batch",
+        action="store_true",
+        help="Require an accepted response to every challenge from each miner",
+    )
     validator.set_defaults(run=_validator)
     return parser
 

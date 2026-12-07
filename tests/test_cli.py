@@ -66,11 +66,13 @@ class ValidatorTests(unittest.TestCase):
         receipt,
         *,
         old_answer=False,
+        replay_outcome=None,
         wrong_identity=False,
         uid_replaced=False,
         invalid_report=False,
         submit=True,
         validator_permit=True,
+        require_complete_batch=False,
     ):
         from contextlib import redirect_stdout
         from io import StringIO
@@ -131,11 +133,13 @@ class ValidatorTests(unittest.TestCase):
 
         def old_miner(challenge):
             answer = rules_miner(challenge)
+            if not old_answer and answer.cause != replay_outcome:
+                return answer
             return Diagnosis("old", answer.probabilities, answer.evidence_ids, answer.next_check)
 
         def exchange(url, _timeout):
             key = url.removeprefix("http://")
-            miner = old_miner if old_answer and key == "miner-two" else rules_miner
+            miner = old_miner if key == "miner-two" else rules_miner
             return MinerApplication(miner, Authentication(key), validator).handle
 
         with tempfile.TemporaryDirectory() as directory:
@@ -163,6 +167,8 @@ class ValidatorTests(unittest.TestCase):
             ]
             if submit:
                 arguments.append("--submit-weights")
+            if require_complete_batch:
+                arguments.append("--require-complete-batch")
             with (
                 patch.dict(sys.modules, {"bittensor": sdk}),
                 patch("netpulse.__main__.BittensorAuth", return_value=Authentication(validator)),
@@ -198,6 +204,17 @@ class ValidatorTests(unittest.TestCase):
         code, report, publish = self.run_validator({"status": "matched"}, old_answer=True)
         self.assertEqual(code, 1)
         self.assertEqual(report["chain_status"], "insufficient_miner_responses")
+        publish.assert_not_called()
+
+    def test_complete_batch_requirement_prevents_publishing_partial_results(self):
+        code, report, publish = self.run_validator(
+            {"status": "matched"},
+            replay_outcome="resolver_timeout",
+            require_complete_batch=True,
+        )
+        self.assertEqual(code, 1)
+        self.assertEqual(report["chain_status"], "incomplete_batch")
+        self.assertEqual([miner["responses"] for miner in report["miners"]], [50, 40])
         publish.assert_not_called()
 
     def test_a_mismatched_receipt_returns_failure(self):

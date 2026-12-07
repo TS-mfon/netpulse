@@ -1,4 +1,4 @@
-"""Run one read-only validator round against the two registered miners on localhost."""
+"""Run one validator round against the two registered Testnet miners on localhost."""
 
 import json
 import re
@@ -10,6 +10,7 @@ from contextlib import ExitStack
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from time import monotonic, sleep
+from uuid import uuid4
 
 ROOT = Path(__file__).resolve().parents[1]
 STATE = Path.home() / ".local/state/netpulse/testnet"
@@ -62,7 +63,7 @@ def start_miner(stack, directory, miner, validator_hotkey):
     raise RuntimeError(f"{kind} miner could not start. {log.read_text(encoding='utf-8').strip()}")
 
 
-def run_round(receipt, seed, report):
+def run_round(receipt, seed, report, *, submit_weights=False):
     miners = receipt["deployment"]["miners"]
     with ExitStack() as stack:
         directory = Path(stack.enter_context(TemporaryDirectory(prefix="netpulse-tcp-")))
@@ -88,13 +89,21 @@ def run_round(receipt, seed, report):
             arguments.extend(
                 ("--miner", start_miner(stack, directory, miner, receipt["validator_hotkey"]))
             )
+        if submit_weights:
+            arguments.extend(("--submit-weights", "--require-complete-batch"))
         completed = subprocess.run(
-            arguments, cwd=ROOT, capture_output=True, text=True, timeout=160, check=False
+            arguments,
+            cwd=ROOT,
+            capture_output=True,
+            text=True,
+            timeout=None if submit_weights else 160,
+            check=False,
         )
         if completed.returncode:
-            raise RuntimeError(
-                f"Validator exited {completed.returncode}. {completed.stderr.strip()}"
-            )
+            if completed.stdout:
+                print(completed.stdout.rstrip(), file=sys.stderr)
+            detail = completed.stderr.strip() or f"See {report} for round results."
+            raise RuntimeError(f"Validator exited {completed.returncode}. {detail}")
     summary = json.loads(completed.stdout)
     received = {row["uid"]: row["responses"] for row in summary["miners"]}
     if summary["cases"] != 50 or received != {miner["uid"]: 50 for miner in miners}:
@@ -110,9 +119,16 @@ def main():
     signal.signal(signal.SIGTERM, interrupted)
     parser = ArgumentParser(description=__doc__)
     parser.add_argument("--seed-file", type=Path, default=STATE / "validator.seed")
-    parser.add_argument("--report", type=Path, default=STATE / "tcp-round-679.json")
+    parser.add_argument("--report", type=Path)
+    parser.add_argument(
+        "--submit-weights", action="store_true", help="Publish the round's weights on Testnet"
+    )
     args = parser.parse_args()
-    seed, report = args.seed_file.expanduser().resolve(), args.report.expanduser().resolve()
+    report_name = "tcp-round-679.json"
+    if args.submit_weights:
+        report_name = f"tcp-testnet-round-679-{uuid4().hex}.json"
+    seed = args.seed_file.expanduser().resolve()
+    report = (args.report or STATE / report_name).expanduser().resolve()
     try:
         seed_number = int(seed.read_text(encoding="utf-8"))
         if seed_number < 0 or seed == report:
@@ -121,7 +137,7 @@ def main():
         receipt = json.loads(
             (ROOT / "docs/testnet-weight-receipt.json").read_text(encoding="utf-8")
         )
-        summary = run_round(receipt, seed, report)
+        summary = run_round(receipt, seed, report, submit_weights=args.submit_weights)
     except (OSError, ValueError, RuntimeError, subprocess.TimeoutExpired) as exc:
         parser.exit(1, f"NetPulse localhost check failed. {exc}\n")
     print(json.dumps(summary, indent=2))

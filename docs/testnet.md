@@ -14,6 +14,24 @@ A successful run reports 50 authenticated responses per miner. The full report g
 
 On December 7, batch `dd63b8b269cb4d2f8a2271f1fda380cf` passed the localhost TCP check. The validator read the registrations of all three hotkeys on finalized Testnet state and authenticated 50 responses from each miner, with zero timeouts or rejections. The rules miner scored 100% and the model miner scored 96%. [Benchmark](benchmark.md)
 
+### Publish weights from a localhost round
+
+Use the same two TCP miners to run an evaluation and submit its measured weights on Testnet. The validator requires a permit and 50 accepted responses from each miner before it signs. Each submission saves its full report and any receipt to a new file under `~/.local/state/netpulse/testnet/` by default. The command prints the path in its `report` field.
+
+```bash
+.venv/bin/python deploy/check-local.py --submit-weights
+```
+
+If the finalized commitment has status `pending_reveal`, set `NETPULSE_ROUND_REPORT` to the path printed by the check and read the receipt after the reveal. A `matched` result confirms that the finalized on-chain weight row matches the round's expected weights.
+
+```bash
+.venv/bin/python -m netpulse.chain <(
+  jq -e '.receipt | objects' "$NETPULSE_ROUND_REPORT"
+)
+```
+
+## Prepare a new deployment
+
 Use a Linux host for the miner processes and the validator. A funded Testnet operator wallet pays subnet registration. Allocate additional testTAO for miner registrations, fees, and any validator stake the chain requires.
 
 Open the TaoSwap faucet, enter your public Testnet owner coldkey address, and complete the verification challenge. TaoSwap offered a 1 testTAO claim without a wallet in event mode on December 5, 2026. Availability and limits can change. The separate 10 testTAO claim requires a message signed by a wallet holding at least 0.1 TAO on mainnet, free or staked. For a faucet issue or a top-up, use TaoSwap support or ask the hackathon organizers. Keep the recovery phrase and keyfiles in the owner's custody. [TaoSwap faucet](https://taoswap.org/testnet-faucet) · [Live faucet status](https://api.taoswap.org/testnet-faucet/) · [TaoSwap support](https://discord.gg/kusanagi-ventures) · [Hackathon Telegram](https://t.me/+duYu3Ym-dNIwMzFl)
@@ -46,7 +64,8 @@ btcli tx register-subnet --network test -w netpulse-owner -H validator --json
 # Set NETPULSE_NETUID to the NetUID in the registration result.
 btcli query subnet-start-schedule --network test --netuid "$NETPULSE_NETUID" --json
 btcli tx start-call --network test --netuid "$NETPULSE_NETUID" -w netpulse-owner -H validator
-btcli query metagraph --network test --netuid "$NETPULSE_NETUID" --json
+btcli query subnet-state --network test --netuid "$NETPULSE_NETUID" --json
+btcli query uid --network test --netuid "$NETPULSE_NETUID" --hotkey netpulse-owner/validator --json
 ```
 
 Run `start-call` at or after `earliest_start_block`. Check the owner hotkey's validator permit and confirm the subnet hyperparameters. If needed, make sure the minimum number of nonzero weights fits the demo's registered miners and the maximum weight ratio leaves room for their scores to differ. Keep commit-reveal on if enabled and budget time for the reveal. [Subnet lifecycle](https://www.bittensor.com/docs/guides/subnets) · [Validator guide](https://www.bittensor.com/docs/guides/validating)
@@ -110,9 +129,12 @@ Enable lingering for the worker user on a dedicated deployment host so the user 
 
 ## 4. Score the round and keep the chain receipt
 
-Create a private seed file on the validator, outside the project directory. The following command creates a new file with mode `0600` and one decimal 256-bit seed. Get both UID and hotkey pairs from the metagraph. Set the two `*_URL` variables to the miner addresses reachable by the validator, for example `http://192.0.2.1:8091`. Run the validator without `--submit-weights` to check reachability and rankings first. Run it with the flag to sign and wait for finalization.
+Create a private seed file on the validator, outside the project directory. The following command creates a new file with mode `0600` and one decimal 256-bit seed. Use each miner's public hotkey to query its UID, then set `NETPULSE_RULES_UID` and `NETPULSE_MODEL_UID` to the results. Set the two `*_URL` variables to the miner addresses reachable by the validator, for example `http://192.0.2.1:8091`. Run the validator without `--submit-weights` to check reachability and rankings first. Run it with the flag to sign and wait for finalization.
 
 ```bash
+btcli query uid --network test --netuid "$NETPULSE_NETUID" --hotkey "$NETPULSE_RULES_SS58" --json
+btcli query uid --network test --netuid "$NETPULSE_NETUID" --hotkey "$NETPULSE_MODEL_SS58" --json
+
 NETPULSE_SEED_FILE="$HOME/.config/netpulse/validator-seed"
 mkdir -p "$(dirname "$NETPULSE_SEED_FILE")"
 (umask 077 && set -C && python -c 'import secrets; print(secrets.randbits(256))' > "$NETPULSE_SEED_FILE")
